@@ -354,8 +354,9 @@ function _replaceEmailSplitTags(html, oldEmail, newEmail) {
 // detected: { txnValue, invValue, dateValue, sellerName, emailValue, phoneValue }
 // fixedDateIso: "2026-06-18" string set by user in popup
 // newPhone: replacement phone string (null/empty = skip)
+// newMerchant: replacement merchant name (null/empty = skip)
 
-function randomizeIds(html, detected, fixedDateIso, newPhone) {
+function randomizeIds(html, detected, fixedDateIso, newPhone, newMerchant) {
   let out = html;
   const log = [];
 
@@ -388,11 +389,19 @@ function randomizeIds(html, detected, fixedDateIso, newPhone) {
     if (r.count > 0) log.push('Date: ' + dateValue + ' → ' + newDateStr);
   }
 
-  // Support email (randomized per email from seller name)
+  // Merchant / seller name replacement
+  const effectiveSeller = newMerchant || sellerName;
+  if (newMerchant && sellerName) {
+    const r = replaceValue(out, sellerName, newMerchant);
+    out = r.out;
+    if (r.count > 0) log.push('Merchant: ' + sellerName + ' → ' + newMerchant);
+  }
+
+  // Support email (randomized per email from seller/merchant name)
   // Use emailHref as fallback when visible email is null (split-tag emails don't survive plain-text conversion)
   const primaryEmail = emailValue || emailHref;
-  if (primaryEmail && sellerName) {
-    const newEmail = generateUniqueEmail(sellerName);
+  if (primaryEmail && effectiveSeller) {
+    const newEmail = generateUniqueEmail(effectiveSeller);
     let emailReplaced = false;
 
     // Replace the visible email (may be complete string or split across tags)

@@ -20,7 +20,8 @@ const idRandomizePanelEl = document.getElementById('idRandomizePanel');
 const idDetectedBoxEl = document.getElementById('idDetectedBox');
 const idDateInputEl   = document.getElementById('idDateInput');
 const idDateTodayBtn  = document.getElementById('idDateToday');
-const newPhoneInputEl = document.getElementById('newPhoneInput');
+const newPhoneInputEl    = document.getElementById('newPhoneInput');
+const newMerchantInputEl = document.getElementById('newMerchantInput');
 const modeListEl      = document.getElementById('modeList');
 const modeAddEl       = document.getElementById('modeAdd');
 const modeAddBtnEl    = document.getElementById('modeAddBtn');
@@ -176,7 +177,7 @@ chrome.runtime.sendMessage({ action: 'getStatus' }, (status) => {
 chrome.storage.local.get([
   'subjectList', 'body', 'isHtml', 'delay', 'emails',
   'batchSize', 'htmlVersions', 'randomizeHtml', 'entityEncode', 'entityRate',
-  'idRandomize', 'idDetected', 'fixedDateIso', 'newPhone',
+  'idRandomize', 'idDetected', 'fixedDateIso', 'newPhone', 'newMerchant',
   'chunkEnabled', 'chunkSize', 'chunkDelay',
   'sendModes', 'attachFilename'
 ], (data) => {
@@ -196,6 +197,7 @@ chrome.storage.local.get([
   if (data.idDetected)  { idDetected = data.idDetected; renderIdDetectedBox(idDetected); }
   if (data.fixedDateIso) idDateInputEl.value = data.fixedDateIso;
   if (data.newPhone) newPhoneInputEl.value = data.newPhone;
+  if (data.newMerchant) newMerchantInputEl.value = data.newMerchant;
   if (data.chunkEnabled) { chunkEnabledEl.checked = true; toggleChunkPanel(); }
   if (data.chunkSize)  chunkSizeEl.value  = data.chunkSize;
   if (data.chunkDelay) chunkDelayEl.value = data.chunkDelay;
@@ -224,6 +226,7 @@ function saveDraft() {
     idDetected,
     fixedDateIso:  idDateInputEl.value || null,
     newPhone:      newPhoneInputEl.value.trim() || null,
+    newMerchant:   newMerchantInputEl.value.trim() || null,
     chunkEnabled:  chunkEnabledEl.checked,
     chunkSize:     Number(chunkSizeEl.value) || 10,
     chunkDelay:    Number(chunkDelayEl.value) || 5,
@@ -246,6 +249,7 @@ idRandomizeEl.addEventListener('change', () => { toggleIdPanel(); saveDraft(); }
 idDateInputEl.addEventListener('change', saveDraft);
 idDateTodayBtn.addEventListener('click', () => { idDateInputEl.value = _todayIso(); saveDraft(); });
 newPhoneInputEl.addEventListener('input', saveDraft);
+newMerchantInputEl.addEventListener('input', saveDraft);
 chunkEnabledEl.addEventListener('change', () => { toggleChunkPanel(); saveDraft(); });
 chunkSizeEl.addEventListener('input',  () => { updateChunkHint(); saveDraft(); });
 chunkDelayEl.addEventListener('input', () => { updateChunkHint(); saveDraft(); });
@@ -472,6 +476,7 @@ async function startSending() {
   const idRandomize  = idRandomizeEl.checked;
   const fixedDateIso = idDateInputEl.value || null;
   const newPhone     = newPhoneInputEl.value.trim() || null;
+  const newMerchant  = newMerchantInputEl.value.trim() || null;
   const chunkEnabled   = chunkEnabledEl.checked;
   const chunkSize      = Math.max(1, parseInt(chunkSizeEl.value, 10) || 10);
   const chunkDelay     = Math.max(1, parseInt(chunkDelayEl.value, 10) || 5);
@@ -508,7 +513,7 @@ async function startSending() {
     emails, subjects, bodies,
     isHtml: useHtml, delay, batchSize,
     randomize, entityEncode, entityRate,
-    idRandomize, idDetected, fixedDateIso, newPhone,
+    idRandomize, idDetected, fixedDateIso, newPhone, newMerchant,
     chunkEnabled, chunkSize, chunkDelay,
     sendModes, attachFilename
   });
