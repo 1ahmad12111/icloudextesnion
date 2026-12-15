@@ -8,126 +8,29 @@
 <body>
   <div class="container">
     <h1>Newsletter Sender</h1>
-
     <section class="card">
       <h2>1. Email List</h2>
       <p class="hint">Paste emails (one per line) or upload a CSV/TXT file.</p>
-      <textarea id="emailList" placeholder="alice@example.com&#10;bob@example.com" rows="5"></textarea>
+      <textarea id="emailList" placeholder="alice@example.com&#10;bob@example.com" rows="6"></textarea>
       <div class="row">
-        <label class="file-btn">Load CSV/TXT<input type="file" id="fileInput" accept=".csv,.txt" /></label>
+        <label class="file-btn">Load File<input type="file" id="fileInput" accept=".csv,.txt" /></label>
         <span id="emailCount" class="badge">0 emails</span>
       </div>
     </section>
-
     <section class="card">
       <h2>2. Compose Newsletter</h2>
-
-      <div class="field-label">Subject Lines <span class="hint">(one per line — rotated every batch)</span></div>
-      <textarea id="subjectList" placeholder="Your newsletter subject&#10;Another subject variation&#10;A third option..." rows="3"></textarea>
-
-      <div class="versions-header row">
-        <span class="hint">HTML Versions — rotate every <input type="number" id="batchSize" value="10" min="1" max="9999" /> emails</span>
-        <label class="file-btn">Add Version<input type="file" id="htmlFileInput" accept=".html,.htm" multiple /></label>
-      </div>
-      <div id="versionList"></div>
-      <p class="hint" id="versionHint">No versions loaded — you can also type plain text below.</p>
-      <p class="hint" id="encodeHint" style="display:none;color:#e67e22">⚡ Entity encoding is ON — applied at send time after all substitutions.</p>
-
-      <textarea id="body" placeholder="Or type your message here (plain text or HTML)..." rows="5"></textarea>
+      <input type="text" id="subject" placeholder="Email subject..." />
+      <textarea id="body" placeholder="Write your newsletter here..." rows="8"></textarea>
       <label class="row"><input type="checkbox" id="isHtml" /><span>Send as HTML</span></label>
-
-      <div style="border-top:1px solid #e0e0e0;padding-top:10px;margin-top:6px">
-        <div class="field-label" style="margin-bottom:6px">
-          Send mode sequence
-          <span class="hint">&nbsp;— rotates per email (drag to reorder)</span>
-        </div>
-        <div id="modeList" style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px"></div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <select id="modeAdd" style="padding:4px 8px;font-size:12px;border:1px solid #ccc;border-radius:4px;">
-            <option value="html">HTML body</option>
-            <option value="pdf">PDF attachment</option>
-            <option value="png">PNG attachment</option>
-            <option value="jpeg">JPEG attachment</option>
-          </select>
-          <button type="button" id="modeAddBtn" class="file-btn" style="padding:4px 12px;font-size:12px">+ Add</button>
-        </div>
-        <div id="modeAttachRow" style="display:none;margin-top:8px">
-          <label style="font-size:12px;gap:6px;display:flex;align-items:center;">
-            Attachment filename base:&nbsp;
-            <input type="text" id="attachFilename" value="newsletter" style="width:140px;padding:3px 6px;font-size:12px;border:1px solid #ccc;border-radius:4px;" />
-            <span class="hint">&nbsp;(extension added automatically)</span>
-          </label>
-          <p class="hint" style="margin-top:4px;color:#0071e3">⚡ Attachment modes convert your HTML to PDF/PNG/JPEG via the debugger then inject it — no file picker.</p>
-        </div>
-      </div>
     </section>
-
     <section class="card">
       <h2>3. Settings</h2>
       <label>Delay between emails (seconds)<input type="number" id="delay" value="5" min="1" max="60" /></label>
-
-      <label class="toggle-label" style="border-top:none;padding-top:0;flex-wrap:nowrap">
-        <input type="checkbox" id="chunkEnabled" />
-        <span>Send in chunks</span>
-        <span class="hint">&nbsp;— pause between groups of emails</span>
-      </label>
-      <div id="chunkPanel" style="display:none; padding-left:20px; margin-top:4px; display:none; flex-direction:column; gap:6px;">
-        <div class="row" style="gap:12px; flex-wrap:wrap;">
-          <label style="font-size:12px; gap:6px; display:flex; align-items:center;">
-            Chunk size (emails)
-            <input type="number" id="chunkSize" value="10" min="1" max="9999" style="width:70px;" />
-          </label>
-          <label style="font-size:12px; gap:6px; display:flex; align-items:center;">
-            Pause between chunks (seconds)
-            <input type="number" id="chunkDelay" value="30" min="1" max="86400" style="width:70px;" />
-          </label>
-        </div>
-        <p class="hint" id="chunkHint"></p>
-      </div>
-
-      <label class="toggle-label">
-        <input type="checkbox" id="randomizeHtml" />
-        <span>Randomize HTML per email</span>
-        <span class="hint">&nbsp;— unique fingerprint every send (structural mutations)</span>
-      </label>
-
-      <label class="toggle-label" style="border-top:none;padding-top:0">
-        <input type="checkbox" id="entityEncode" />
-        <span>Entity-encode HTML on upload</span>
-        <span class="hint">&nbsp;— applied once when file is loaded</span>
-      </label>
-      <div id="entityRateRow" style="display:none; padding-left:20px; margin-top:4px; align-items:center; gap:8px; flex-wrap:wrap">
-        <span class="hint">Rate:</span>
-        <input type="range" id="entityRate" min="5" max="80" step="5" value="40" style="width:100px;accent-color:#0071e3" />
-        <span id="entityRateVal" class="badge">40%</span>
-      </div>
-
-      <label class="toggle-label">
-        <input type="checkbox" id="idRandomize" />
-        <span>Randomize IDs per email</span>
-        <span class="hint">&nbsp;— Transaction ID, Invoice ID, date &amp; support email</span>
-      </label>
-      <div id="idRandomizePanel" style="display:none">
-        <div id="idDetectedBox" class="id-detected-box">
-          <span class="hint">Upload an HTML version to auto-detect fields.</span>
-        </div>
-        <label class="id-date-row">
-          <span class="hint">Transaction date to use:</span>
-          <input type="date" id="idDateInput" />
-          <button type="button" id="idDateToday" class="file-btn" style="padding:4px 10px;font-size:11px">Today</button>
-        </label>
-        <label class="id-date-row" style="margin-top:6px">
-          <span class="hint">Replace helpline with:</span>
-          <input type="text" id="newPhoneInput" placeholder="Leave blank to keep original" style="width:170px;padding:3px 6px;font-size:12px;border:1px solid #ccc;border-radius:4px;" />
-        </label>
-      </div>
     </section>
-
     <div class="controls">
       <button id="startBtn" class="btn-primary">Start Sending</button>
       <button id="stopBtn" class="btn-danger" disabled>Stop</button>
     </div>
-
     <section class="card" id="progressCard" style="display:none">
       <h2>Progress</h2>
       <div class="progress-bar-wrap"><div class="progress-bar" id="progressBar"></div></div>
@@ -135,7 +38,6 @@
       <div id="log"></div>
     </section>
   </div>
-  <script src="randomizer.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>
