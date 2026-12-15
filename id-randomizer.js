@@ -119,45 +119,88 @@ function _anchors(name) {
   return [...new Set(candidates)];
 }
 
-// Build one candidate domain string — always contains the merchant anchor.
-// Parts are concatenated into a single readable word (no hyphens, no digits),
-// e.g. "evolvesolutions", "getevolvesolutions", "evolvesolutionsgroup".
-function _buildDomain(anchorList) {
-  const anchor  = anchorList[Math.floor(Math.random() * anchorList.length)];
-  const usePrefix  = Math.random() < 0.30;
-  const useSuffix  = Math.random() < 0.50;
-  const prefix  = usePrefix  ? _DOM_PREFIXES[Math.floor(Math.random() * _DOM_PREFIXES.length)] : '';
-  const suffix  = useSuffix  ? _DOM_SUFFIXES[Math.floor(Math.random() * _DOM_SUFFIXES.length)] : '';
+// MAX_EMAIL_LEN budget: prefix(≤7) + @(1) + domain + .(1) + tld(3) ≤ 28
+// → domain budget = 28 - 1 - 1 - 3 - longestPrefix(7) = 16 chars
+const _MAX_EMAIL_LEN = 28;
+const _MAX_PREFIX_LEN = Math.max(..._EMAIL_PREFIXES.map(p => p.length));
 
-  // Assemble: [prefix]anchor[suffix] — one clean, pronounceable token.
-  return prefix + anchor + suffix;
+// Returns the longest whole-word anchor that fits within domainBudget chars,
+// preferring more-readable longer forms. Never cuts mid-word.
+function _bestAnchor(anchorList, domainBudget) {
+  if (!anchorList || anchorList.length === 0) return 'shop';
+  // Sort by length descending so we pick the longest that fits
+  const sorted = [...anchorList].sort((a, b) => b.length - a.length);
+  for (const a of sorted) {
+    if (a.length <= domainBudget) return a;
+  }
+  // All anchors exceed budget — use shortest available
+  return sorted[sorted.length - 1];
+}
+
+// Build one candidate domain string — always contains the merchant anchor.
+// Enforces a domain character budget so the final email fits in _MAX_EMAIL_LEN.
+// Parts are concatenated into a single readable word (no hyphens, no digits).
+function _buildDomain(anchorList, emailPrefix) {
+  // Budget: total - local@ - . - tld
+  const localLen   = (emailPrefix || '').length || _MAX_PREFIX_LEN;
+  const domainBudget = _MAX_EMAIL_LEN - localLen - 1 - 1 - 3; // @ + . + tld
+
+  const tryPrefix = Math.random() < 0.30;
+  const candidatePrefix = tryPrefix
+    ? _DOM_PREFIXES[Math.floor(Math.random() * _DOM_PREFIXES.length)]
+    : '';
+
+  // Pick the best anchor that fits alongside the domain prefix.
+  // If no anchor fits with the prefix, drop the prefix and try without it.
+  let domPrefix = candidatePrefix;
+  let anchor = _bestAnchor(anchorList, domainBudget - domPrefix.length);
+  if (anchor.length > domainBudget - domPrefix.length) {
+    domPrefix = '';
+    anchor = _bestAnchor(anchorList, domainBudget);
+    // Hard-clamp: if even without prefix anchor is too long, truncate at word boundary
+    if (anchor.length > domainBudget) {
+      anchor = anchor.slice(0, domainBudget);
+    }
+  }
+
+  // Budget remaining for a suffix
+  const suffixBudget = domainBudget - domPrefix.length - anchor.length;
+  const validSuffixes = _DOM_SUFFIXES.filter(s => s.length <= suffixBudget && suffixBudget >= 2);
+  const useSuffix = validSuffixes.length > 0 && Math.random() < 0.50;
+  const suffix = useSuffix
+    ? validSuffixes[Math.floor(Math.random() * validSuffixes.length)]
+    : '';
+
+  return domPrefix + anchor + suffix;
 }
 
 // Generate a domain that has never been used in this send run.
-// Uniqueness comes from prefix/suffix/anchor word combinations, not digits,
-// so every domain stays readable.
-function _uniqueDomain(anchorList) {
+// Uniqueness comes from prefix/suffix/anchor word combinations, not digits.
+function _uniqueDomain(anchorList, emailPrefix) {
   for (let i = 0; i < 200; i++) {
-    const d = _buildDomain(anchorList);
+    const d = _buildDomain(anchorList, emailPrefix);
     if (!_usedDomains.has(d)) {
       _usedDomains.add(d);
       return d;
     }
   }
-  // Readable fallback: exhaustively combine anchor with each suffix word.
-  const anchor = anchorList[0];
-  for (const suffix of _DOM_SUFFIXES) {
+  // Readable fallback: exhaustively combine best anchor with each valid suffix.
+  const localLen     = (emailPrefix || '').length || _MAX_PREFIX_LEN;
+  const domainBudget = _MAX_EMAIL_LEN - localLen - 1 - 1 - 3;
+  const anchor = _bestAnchor(anchorList, domainBudget);
+  const validSuffixes = _DOM_SUFFIXES.filter(s => s.length <= domainBudget - anchor.length);
+  for (const suffix of validSuffixes) {
     const d = anchor + suffix;
     if (!_usedDomains.has(d)) {
       _usedDomains.add(d);
       return d;
     }
   }
-  // Last-resort fallback (extremely unlikely): prefix+anchor+suffix pairs.
+  // Last-resort fallback: prefix+anchor+suffix pairs within budget.
   for (const prefix of _DOM_PREFIXES) {
-    for (const suffix of _DOM_SUFFIXES) {
+    for (const suffix of validSuffixes) {
       const d = prefix + anchor + suffix;
-      if (!_usedDomains.has(d)) {
+      if (d.length <= domainBudget && !_usedDomains.has(d)) {
         _usedDomains.add(d);
         return d;
       }
@@ -169,18 +212,12 @@ function _uniqueDomain(anchorList) {
 
 function generateEmail(sellerName) {
   const anchorList = _anchors(sellerName);
-  const domain     = _uniqueDomain(anchorList);           // always unique per send
-  const tld        = _EMAIL_TLDS[Math.floor(Math.random() * _EMAIL_TLDS.length)];
   const prefix     = _EMAIL_PREFIXES[Math.floor(Math.random() * _EMAIL_PREFIXES.length)];
-  const anchor     = anchorList[0];
+  const tld        = _EMAIL_TLDS[Math.floor(Math.random() * _EMAIL_TLDS.length)];
+  const domain     = _uniqueDomain(anchorList, prefix);   // budget-aware, always unique
 
-  // Readable styles only — no digits, no acronyms, no symbols.
-  const styles = [
-    `${prefix}@${domain}.${tld}`,
-    `${anchor}.${prefix}@${domain}.${tld}`,
-    `${prefix}@${domain}.${tld}`,                         // plain style repeated intentionally for weight
-  ];
-  return styles[Math.floor(Math.random() * styles.length)];
+  const email = `${prefix}@${domain}.${tld}`;
+  return email;
 }
 
 // Full dedup wrapper — domain is already unique (via _uniqueDomain inside generateEmail).
@@ -194,17 +231,18 @@ function generateUniqueEmail(sellerName) {
     }
   }
   // Readable fallback: pair every prefix with the seller anchor as the local part.
-  const anchor = _anchors(sellerName)[0];
+  const anchorsFb = _anchors(sellerName);
   const tld    = _EMAIL_TLDS[Math.floor(Math.random() * _EMAIL_TLDS.length)];
-  for (const prefix of _EMAIL_PREFIXES) {
-    const email = `${prefix}.${anchor}@${_uniqueDomain(_anchors(sellerName))}.${tld}`;
+  for (const p of _EMAIL_PREFIXES) {
+    const email = `${p}@${_uniqueDomain(anchorsFb, p)}.${tld}`;
     if (!_usedEmails.has(email)) {
       _usedEmails.add(email);
       return email;
     }
   }
-  // Final guard — still readable, just reuses the freshest unique domain.
-  const fallback = `${anchor}@${_uniqueDomain(_anchors(sellerName))}.${tld}`;
+  // Final guard.
+  const p0 = _EMAIL_PREFIXES[0];
+  const fallback = `${p0}@${_uniqueDomain(anchorsFb, p0)}.${tld}`;
   _usedEmails.add(fallback);
   return fallback;
 }
