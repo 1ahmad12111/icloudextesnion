@@ -121,7 +121,7 @@ function _anchors(name) {
 
 // MAX_EMAIL_LEN budget: prefix(≤7) + @(1) + domain + .(1) + tld(3) ≤ 28
 // → domain budget = 28 - 1 - 1 - 3 - longestPrefix(7) = 16 chars
-const _MAX_EMAIL_LEN = 28;
+const _MAX_EMAIL_LEN = 20;
 const _MAX_PREFIX_LEN = Math.max(..._EMAIL_PREFIXES.map(p => p.length));
 
 // Returns the longest whole-word anchor that fits within domainBudget chars,
@@ -187,7 +187,9 @@ function _uniqueDomain(anchorList, emailPrefix) {
   // Readable fallback: exhaustively combine best anchor with each valid suffix.
   const localLen     = (emailPrefix || '').length || _MAX_PREFIX_LEN;
   const domainBudget = _MAX_EMAIL_LEN - localLen - 1 - 1 - 3;
-  const anchor = _bestAnchor(anchorList, domainBudget);
+  let anchor = _bestAnchor(anchorList, domainBudget);
+  // Hard-clamp anchor to budget — guarantees email never exceeds _MAX_EMAIL_LEN
+  if (anchor.length > domainBudget) anchor = anchor.slice(0, domainBudget);
   const validSuffixes = _DOM_SUFFIXES.filter(s => s.length <= domainBudget - anchor.length);
   for (const suffix of validSuffixes) {
     const d = anchor + suffix;
@@ -197,9 +199,9 @@ function _uniqueDomain(anchorList, emailPrefix) {
     }
   }
   // Last-resort fallback: prefix+anchor+suffix pairs within budget.
-  for (const prefix of _DOM_PREFIXES) {
+  for (const domPfx of _DOM_PREFIXES) {
     for (const suffix of validSuffixes) {
-      const d = prefix + anchor + suffix;
+      const d = domPfx + anchor + suffix;
       if (d.length <= domainBudget && !_usedDomains.has(d)) {
         _usedDomains.add(d);
         return d;
