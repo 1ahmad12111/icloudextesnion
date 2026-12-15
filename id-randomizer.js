@@ -121,7 +121,7 @@ function _anchors(name) {
 
 // MAX_EMAIL_LEN budget: prefix(≤7) + @(1) + domain + .(1) + tld(3) ≤ 28
 // → domain budget = 28 - 1 - 1 - 3 - longestPrefix(7) = 16 chars
-const _MAX_EMAIL_LEN = 20;
+const _MAX_EMAIL_LEN = 28;
 const _MAX_PREFIX_LEN = Math.max(..._EMAIL_PREFIXES.map(p => p.length));
 
 // Returns the longest whole-word anchor that fits within domainBudget chars,
